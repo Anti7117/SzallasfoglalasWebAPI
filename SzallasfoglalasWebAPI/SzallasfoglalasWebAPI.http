@@ -1,6 +1,80 @@
-@SzallasfoglalasWebAPI_HostAddress = http://localhost:5093
+@HostAddress = http://localhost:5093
 
-GET {{SzallasfoglalasWebAPI_HostAddress}}/weatherforecast/
+### Szobatípusok listája (alapértelmezett: név szerint, 1. oldal, 10 elem)
+GET {{HostAddress}}/api/roomtypes
 Accept: application/json
 
-###
+### Szobatípusok ár szerint csökkenő sorrendben, 2 elemes oldalakkal
+GET {{HostAddress}}/api/roomtypes?sortBy=price&descending=true&page=1&pageSize=2
+Accept: application/json
+
+### Hibás lapozás – 400
+GET {{HostAddress}}/api/roomtypes?page=0&pageSize=500
+Accept: application/json
+
+### Egy szobatípus
+GET {{HostAddress}}/api/roomtypes/1
+Accept: application/json
+
+### Nem létező szobatípus – 404
+GET {{HostAddress}}/api/roomtypes/999
+Accept: application/json
+
+### Új szobatípus – 201
+# @name createRoomType
+POST {{HostAddress}}/api/roomtypes
+Content-Type: application/json
+
+{
+  "name": "Lakosztály",
+  "capacity": 3,
+  "pricePerNight": 35000,
+  "description": "Erkélyes szoba külön nappalival."
+}
+
+### Hibás adatok (kapacitás, ár, üres név) – 400
+POST {{HostAddress}}/api/roomtypes
+Content-Type: application/json
+
+{
+  "name": "",
+  "capacity": 15,
+  "pricePerNight": 0
+}
+
+### Már létező név – 409
+POST {{HostAddress}}/api/roomtypes
+Content-Type: application/json
+
+{
+  "name": "Egyágyas",
+  "capacity": 1,
+  "pricePerNight": 10000
+}
+
+### Szobatípus módosítása – 204
+PUT {{HostAddress}}/api/roomtypes/{{createRoomType.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "name": "Lakosztály",
+  "capacity": 4,
+  "pricePerNight": 38000,
+  "description": "Erkélyes szoba külön nappalival, pótággyal."
+}
+
+### Módosítás nem létező szobatípusra – 404
+PUT {{HostAddress}}/api/roomtypes/999
+Content-Type: application/json
+
+{
+  "name": "Nincs ilyen",
+  "capacity": 2,
+  "pricePerNight": 20000
+}
+
+### Szobatípus törlése, amihez tartoznak szobák – 409
+DELETE {{HostAddress}}/api/roomtypes/1
+
+### Az újonnan létrehozott szobatípus törlése – 204
+DELETE {{HostAddress}}/api/roomtypes/{{createRoomType.response.body.$.id}}
