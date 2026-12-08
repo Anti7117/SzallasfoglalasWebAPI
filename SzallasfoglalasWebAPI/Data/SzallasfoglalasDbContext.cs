@@ -83,6 +83,8 @@ namespace SzallasfoglalasWebAPI.Data
                     .OnDelete(DeleteBehavior.Cascade);
                 entity.HasIndex(review => review.BookingId).IsUnique();
             });
+
+            SeedData.Seed(modelBuilder);
         }
     }
 }
