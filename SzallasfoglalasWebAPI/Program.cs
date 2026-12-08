@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SzallasfoglalasWebAPI.Data;
+using SzallasfoglalasWebAPI.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,6 +11,7 @@ builder.Services.AddDbContext<SzallasfoglalasDbContext>(options =>
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {
