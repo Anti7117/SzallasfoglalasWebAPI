@@ -78,3 +78,177 @@ DELETE {{HostAddress}}/api/roomtypes/1
 
 ### Az újonnan létrehozott szobatípus törlése – 204
 DELETE {{HostAddress}}/api/roomtypes/{{createRoomType.response.body.$.id}}
+
+### ===== SZOBÁK =====
+
+### Szobák listája (alapértelmezett: szobaszám szerint)
+GET {{HostAddress}}/api/rooms
+Accept: application/json
+
+### Szűrés szobatípusra
+GET {{HostAddress}}/api/rooms?roomTypeId=2
+Accept: application/json
+
+### Inaktív szobák
+GET {{HostAddress}}/api/rooms?isActive=false
+Accept: application/json
+
+### Emelet szerint csökkenő sorrend, 3 elemes oldalak, 2. oldal
+GET {{HostAddress}}/api/rooms?sortBy=floor&descending=true&page=2&pageSize=3
+Accept: application/json
+
+### Egy szoba
+GET {{HostAddress}}/api/rooms/1
+Accept: application/json
+
+### Nem létező szoba – 404
+GET {{HostAddress}}/api/rooms/999
+Accept: application/json
+
+### Új szoba – 201
+# @name createRoom
+POST {{HostAddress}}/api/rooms
+Content-Type: application/json
+
+{
+  "number": 401,
+  "floor": 4,
+  "roomTypeId": 2,
+  "isActive": true
+}
+
+### Már létező szobaszám – 409
+POST {{HostAddress}}/api/rooms
+Content-Type: application/json
+
+{
+  "number": 101,
+  "floor": 1,
+  "roomTypeId": 1,
+  "isActive": true
+}
+
+### Nem létező szobatípus – 404
+POST {{HostAddress}}/api/rooms
+Content-Type: application/json
+
+{
+  "number": 402,
+  "floor": 4,
+  "roomTypeId": 999,
+  "isActive": true
+}
+
+### Hibás adatok (szobaszám, emelet, típus) – 400
+POST {{HostAddress}}/api/rooms
+Content-Type: application/json
+
+{
+  "number": 0,
+  "floor": 99,
+  "roomTypeId": 0
+}
+
+### Szoba inaktiválása – 204
+PUT {{HostAddress}}/api/rooms/{{createRoom.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "number": 401,
+  "floor": 4,
+  "roomTypeId": 2,
+  "isActive": false
+}
+
+### Módosítás foglalt szobaszámra – 409
+PUT {{HostAddress}}/api/rooms/{{createRoom.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "number": 102,
+  "floor": 4,
+  "roomTypeId": 2,
+  "isActive": false
+}
+
+### Szoba törlése, amihez foglalások tartoznak – 409
+DELETE {{HostAddress}}/api/rooms/1
+
+### Az új szoba törlése – 204
+DELETE {{HostAddress}}/api/rooms/{{createRoom.response.body.$.id}}
+
+### ===== VENDÉGEK =====
+
+### Vendégek listája (alapértelmezett: név szerint)
+GET {{HostAddress}}/api/guests
+Accept: application/json
+
+### Keresés névre vagy e-mail címre
+GET {{HostAddress}}/api/guests?search=kovacs
+Accept: application/json
+
+### Regisztráció szerint, legújabb elöl
+GET {{HostAddress}}/api/guests?sortBy=registeredAt&descending=true
+Accept: application/json
+
+### Egy vendég
+GET {{HostAddress}}/api/guests/1
+Accept: application/json
+
+### Nem létező vendég – 404
+GET {{HostAddress}}/api/guests/999
+Accept: application/json
+
+### Új vendég – 201
+# @name createGuest
+POST {{HostAddress}}/api/guests
+Content-Type: application/json
+
+{
+  "name": "Fekete Bence",
+  "email": "fekete.bence@example.com",
+  "phone": "+36 30 987 6543"
+}
+
+### Már regisztrált e-mail (kis- és nagybetűtől függetlenül) – 409
+POST {{HostAddress}}/api/guests
+Content-Type: application/json
+
+{
+  "name": "Kovács Anna",
+  "email": "KOVACS.ANNA@example.com"
+}
+
+### Hibás adatok (üres név, rossz e-mail) – 400
+POST {{HostAddress}}/api/guests
+Content-Type: application/json
+
+{
+  "name": "",
+  "email": "nem-email-cim"
+}
+
+### Vendég módosítása – 204
+PUT {{HostAddress}}/api/guests/{{createGuest.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "name": "Fekete Bence",
+  "email": "fekete.bence@example.com",
+  "phone": "+36 20 111 2233"
+}
+
+### Módosítás más vendég e-mail címére – 409
+PUT {{HostAddress}}/api/guests/{{createGuest.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "name": "Fekete Bence",
+  "email": "nagy.peter@example.com"
+}
+
+### Vendég törlése, akinek foglalásai vannak – 409
+DELETE {{HostAddress}}/api/guests/1
+
+### Az új vendég törlése – 204
+DELETE {{HostAddress}}/api/guests/{{createGuest.response.body.$.id}}
