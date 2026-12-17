@@ -84,6 +84,11 @@ namespace SzallasfoglalasWebAPI.Data
                 entity.HasIndex(review => review.BookingId).IsUnique();
             });
 
+            modelBuilder.HasDbFunction(typeof(SqliteFunctions).GetMethod(nameof(SqliteFunctions.JulianDay))!)
+                .HasName("julianday")
+                .IsBuiltIn();
+
+
             SeedData.Seed(modelBuilder);
         }
     }
