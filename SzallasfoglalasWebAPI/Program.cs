@@ -21,6 +21,7 @@ builder.Services.AddScoped<IGuestService, GuestService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IBookingService, BookingService>();
 builder.Services.AddScoped<IReviewService, ReviewService>();
+builder.Services.AddScoped<IStatisticsService, StatisticsService>();
 
 var app = builder.Build();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
