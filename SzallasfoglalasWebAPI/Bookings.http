@@ -1,0 +1,283 @@
+@HostAddress = http://localhost:5093
+
+# Tiszta adatbázison futtasd, felülről lefelé (Package Manager Console: Drop-Database, majd Update-Database).
+# A seedben: 101 egyágyas, 102-103 kétágyas, 104 egyágyas de INAKTÍV, 201-202 családi (4 fő), 203 és 301 apartman (6 fő).
+
+### ===== FOGLALÁSOK LEKÉRDEZÉSE =====
+
+### Összes foglalás (alapértelmezett: érkezés szerint, 1. oldal, 10 elem)
+GET {{HostAddress}}/api/bookings
+
+### Szűrés állapot szerint
+GET {{HostAddress}}/api/bookings?status=Confirmed
+
+### Szűrés vendég szerint
+GET {{HostAddress}}/api/bookings?guestId=1
+
+### Szűrés időszakra, ár szerint csökkenő sorrend, 3 elemes oldal
+GET {{HostAddress}}/api/bookings?from=2026-10-01&to=2026-12-31&sortBy=totalPrice&descending=true&page=1&pageSize=3
+
+### Hibás időszak (vége a kezdete előtt) – 400
+GET {{HostAddress}}/api/bookings?from=2027-01-01&to=2026-01-01
+
+### Egy foglalás
+GET {{HostAddress}}/api/bookings/1
+
+### Nem létező foglalás – 404
+GET {{HostAddress}}/api/bookings/999
+
+### ===== SZABAD SZOBÁK KERESÉSE =====
+
+### Szabad szobák 2 főre – a 102-es nincs a listában (2027.01.08–11. foglalt), a 104-es inaktív
+GET {{HostAddress}}/api/rooms/available?checkIn=2027-01-09&checkOut=2027-01-10&guests=2
+
+### Szabad szobák 5 főre ár szerint – csak az apartmanok
+GET {{HostAddress}}/api/rooms/available?checkIn=2027-05-01&checkOut=2027-05-03&guests=5&sortBy=price
+
+### Hiányzó dátumok – 400
+GET {{HostAddress}}/api/rooms/available?guests=2
+
+### Távozás az érkezés előtt – 400
+GET {{HostAddress}}/api/rooms/available?checkIn=2027-05-05&checkOut=2027-05-01&guests=2
+
+### ===== FOGLALÁS LÉTREHOZÁSA ÉS SZABÁLYAI =====
+
+### Új foglalás – 201 (3 éjszaka × 18 000 = 54 000 Ft, állapot: Pending)
+# @name newBooking
+POST {{HostAddress}}/api/bookings
+Content-Type: application/json
+
+{
+  "guestId": 1,
+  "roomId": 3,
+  "checkIn": "2027-05-01",
+  "checkOut": "2027-05-04",
+  "numberOfGuests": 2
+}
+
+### Ütköző időszak ugyanarra a szobára – 409
+POST {{HostAddress}}/api/bookings
+Content-Type: application/json
+
+{
+  "guestId": 2,
+  "roomId": 3,
+  "checkIn": "2027-05-03",
+  "checkOut": "2027-05-06",
+  "numberOfGuests": 1
+}
+
+### Inaktív szoba (104) – 422
+POST {{HostAddress}}/api/bookings
+Content-Type: application/json
+
+{
+  "guestId": 2,
+  "roomId": 4,
+  "checkIn": "2027-06-01",
+  "checkOut": "2027-06-02",
+  "numberOfGuests": 1
+}
+
+### Több vendég, mint a kapacitás (egyágyas szobába 3 fő) – 422
+POST {{HostAddress}}/api/bookings
+Content-Type: application/json
+
+{
+  "guestId": 2,
+  "roomId": 1,
+  "checkIn": "2027-06-01",
+  "checkOut": "2027-06-02",
+  "numberOfGuests": 3
+}
+
+### Múltbeli érkezési nap – 422
+POST {{HostAddress}}/api/bookings
+Content-Type: application/json
+
+{
+  "guestId": 2,
+  "roomId": 2,
+  "checkIn": "2025-01-01",
+  "checkOut": "2025-01-03",
+  "numberOfGuests": 1
+}
+
+### Távozás az érkezés előtt, hiányzó adatok – 400
+POST {{HostAddress}}/api/bookings
+Content-Type: application/json
+
+{
+  "guestId": 2,
+  "roomId": 2,
+  "checkIn": "2027-06-05",
+  "checkOut": "2027-06-01"
+}
+
+### Nem létező vendég – 404
+POST {{HostAddress}}/api/bookings
+Content-Type: application/json
+
+{
+  "guestId": 999,
+  "roomId": 2,
+  "checkIn": "2027-06-01",
+  "checkOut": "2027-06-02",
+  "numberOfGuests": 1
+}
+
+### Nem létező szoba – 404
+POST {{HostAddress}}/api/bookings
+Content-Type: application/json
+
+{
+  "guestId": 2,
+  "roomId": 999,
+  "checkIn": "2027-06-01",
+  "checkOut": "2027-06-02",
+  "numberOfGuests": 1
+}
+
+### Foglalás módosítása (4 éjszaka) – 204, az ár újraszámolódik 72 000 Ft-ra
+PUT {{HostAddress}}/api/bookings/{{newBooking.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "roomId": 3,
+  "checkIn": "2027-05-01",
+  "checkOut": "2027-05-05",
+  "numberOfGuests": 2
+}
+
+### Lezárult foglalás módosítása (1-es, kijelentkezett) – 422
+PUT {{HostAddress}}/api/bookings/1
+Content-Type: application/json
+
+{
+  "roomId": 2,
+  "checkIn": "2027-07-01",
+  "checkOut": "2027-07-02",
+  "numberOfGuests": 1
+}
+
+### ===== ÁLLAPOTVÁLTÁSOK =====
+
+### Kijelentkezés bejelentkezés nélkül – 422
+POST {{HostAddress}}/api/bookings/{{newBooking.response.body.$.id}}/check-out
+
+### Megerősítés – 200 (Pending → Confirmed)
+POST {{HostAddress}}/api/bookings/{{newBooking.response.body.$.id}}/confirm
+
+### Ismételt megerősítés – 422
+POST {{HostAddress}}/api/bookings/{{newBooking.response.body.$.id}}/confirm
+
+### Bejelentkezés – 200 (Confirmed → CheckedIn)
+POST {{HostAddress}}/api/bookings/{{newBooking.response.body.$.id}}/check-in
+
+### Bejelentkezett foglalás lemondása – 422
+POST {{HostAddress}}/api/bookings/{{newBooking.response.body.$.id}}/cancel
+
+### Kijelentkezés – 200 (CheckedIn → CheckedOut)
+POST {{HostAddress}}/api/bookings/{{newBooking.response.body.$.id}}/check-out
+
+### Lezárult foglalás lemondása (1-es) – 422
+POST {{HostAddress}}/api/bookings/1/cancel
+
+### Jövőbeli foglalás lemondása (10-es, függő) – 200
+POST {{HostAddress}}/api/bookings/10/cancel
+
+### Lemondott foglalás ismételt lemondása – 422
+POST {{HostAddress}}/api/bookings/10/cancel
+
+### Mai érkezésű foglalás létrehozása – 201
+# @name todayBooking
+POST {{HostAddress}}/api/bookings
+Content-Type: application/json
+
+{
+  "guestId": 3,
+  "roomId": 3,
+  "checkIn": "{{$localDatetime "yyyy-MM-dd"}}",
+  "checkOut": "{{$localDatetime "yyyy-MM-dd" 2 d}}",
+  "numberOfGuests": 1
+}
+
+### Lemondás az érkezés napján – 422 (csak az érkezés napja előtt lehet)
+POST {{HostAddress}}/api/bookings/{{todayBooking.response.body.$.id}}/cancel
+
+### ===== ÉRTÉKELÉSEK =====
+
+### Összes értékelés, pontszám szerint csökkenő sorrendben
+GET {{HostAddress}}/api/reviews?sortBy=rating&descending=true
+
+### Szűrés szobára és minimális pontszámra
+GET {{HostAddress}}/api/reviews?roomId=2&minRating=4
+
+### Egy értékelés
+GET {{HostAddress}}/api/reviews/1
+
+### Értékelés a fent lezárt foglalásra – 201
+POST {{HostAddress}}/api/reviews
+Content-Type: application/json
+
+{
+  "bookingId": {{newBooking.response.body.$.id}},
+  "rating": 4,
+  "comment": "Csendes szoba, gyors bejelentkezés."
+}
+
+### Második értékelés ugyanarra a foglalásra – 409
+POST {{HostAddress}}/api/reviews
+Content-Type: application/json
+
+{
+  "bookingId": {{newBooking.response.body.$.id}},
+  "rating": 5
+}
+
+### Értékelés nem lezárt foglalásra (7-es, megerősített) – 422
+POST {{HostAddress}}/api/reviews
+Content-Type: application/json
+
+{
+  "bookingId": 7,
+  "rating": 5
+}
+
+### Értékelés nem létező foglalásra – 404
+POST {{HostAddress}}/api/reviews
+Content-Type: application/json
+
+{
+  "bookingId": 999,
+  "rating": 3
+}
+
+### Érvénytelen pontszám – 400
+POST {{HostAddress}}/api/reviews
+Content-Type: application/json
+
+{
+  "bookingId": 2,
+  "rating": 6
+}
+
+### ===== KIMUTATÁSOK =====
+
+### Foglaltság szobatípusonként 2026 őszén
+GET {{HostAddress}}/api/statistics/occupancy?from=2026-09-01&to=2026-12-01
+
+### Havi bevétel (megerősített, bejelentkezett és lezárt foglalások, érkezés hónapja szerint)
+GET {{HostAddress}}/api/statistics/revenue?from=2026-01-01&to=2028-01-01
+
+### Szobánkénti átlagos értékelés
+GET {{HostAddress}}/api/statistics/room-ratings
+
+### A 3 legtöbbet foglaló vendég
+GET {{HostAddress}}/api/statistics/top-guests?top=3
+
+### Hiányzó időszak – 400
+GET {{HostAddress}}/api/statistics/occupancy
+
+### Érvénytelen darabszám – 400
+GET {{HostAddress}}/api/statistics/top-guests?top=0
